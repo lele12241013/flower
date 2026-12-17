@@ -16,9 +16,8 @@ export const BLOOM_START = 0.52;
 export const BLOOM_END = 1.0;
 
 export const LILY_RINGS = [
-  [1, 8.0, 0.0],
-  [4, 35.0, 18.0],
-  [6, 65.0, 48.0],
+  [3, 27.0, 30.0],
+  [6, 70.0, 0.0],
 ];
 export const LILY_LENGTH = 1.22;
 export const PETAL_WIDTH = 0.33;
