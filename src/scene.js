@@ -127,7 +127,7 @@ export class Scene {
     this.cy = height / 2;
     this.focal = (width * CAMERA_DISTANCE) / VIEW_WIDTH;
     const coarse = ((0.80 * cellW) / this.focal) * CAMERA_DISTANCE;
-    const spacing = Math.max(0.015, coarse / CLOSEUP_ZOOM);
+    const spacing = Math.max(0.0125, coarse / CLOSEUP_ZOOM);
 
     const { lilies: lilyDirs, roses: roseDirs } = arrange();
     const rng = new RNG(SEED + 1);
@@ -382,7 +382,7 @@ export class Scene {
       if (ax2 <= this.cHidden[ch] && !(forming && this.cPaper[ch])) continue;
 
       const grain = this.cPaper[ch] ? PAPER_GRAIN * PAPER_GRAIN : 1.0;
-      const share = Math.min(1.0, 0.55 * this.detail * grain * zoomRatio2);
+      const share = Math.min(1.0, 0.90 * this.detail * grain * zoomRatio2);
       const start = this.cStart[ch];
       const end = start + Math.ceil(this.cLen[ch] * share);
 
@@ -629,7 +629,7 @@ export class Scene {
             const before = this.nearFilled[prevCell];
             const after = this.nearFilled[nextCell];
             const mx = before > after ? before : after;
-            if (mx < 99.0 && this.nearFilled[cell] > mx + 0.09 && Math.abs(before - after) < 0.16) {
+            if (mx < 99.0 && this.nearFilled[cell] > mx + 0.09 && Math.abs(before - after) < 0.35) {
               this.cellRGB[cell * 3] = 0.5 * (this.cellRGB[prevCell * 3] + this.cellRGB[nextCell * 3]);
               this.cellRGB[cell * 3 + 1] = 0.5 * (this.cellRGB[prevCell * 3 + 1] + this.cellRGB[nextCell * 3 + 1]);
               this.cellRGB[cell * 3 + 2] = 0.5 * (this.cellRGB[prevCell * 3 + 2] + this.cellRGB[nextCell * 3 + 2]);

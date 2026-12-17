@@ -48,7 +48,7 @@ export const BOLD = true;
 export const CELL_FILL = 0.56;
 export const BRIGHTNESS = 1.22;
 export const OUTLINE = 0.55;
-export const PREVIEW_DETAIL = 0.65;
+export const PREVIEW_DETAIL = 0.85;
 
 export const LILY_WHITE = [255, 242, 248];
 export const LILY_PINK = [250, 98, 168];
