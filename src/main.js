@@ -1,7 +1,10 @@
-import { HEIGHT, WIDTH } from "./config.js";
+import { FPS, HEIGHT, WIDTH } from "./config.js";
 import { Painter } from "./painter.js";
 
 const canvas = document.getElementById("canvas");
+const RENDER_WIDTH = 720;
+const RENDER_HEIGHT = 1280;
+const FRAME_INTERVAL = 1000 / FPS;
 
 function updateDisplaySize() {
   const fit = Math.min(1.0, window.innerWidth / WIDTH, window.innerHeight / HEIGHT);
@@ -10,10 +13,11 @@ function updateDisplaySize() {
 }
 
 updateDisplaySize();
-const painter = new Painter(canvas, WIDTH, HEIGHT);
+const painter = new Painter(canvas, RENDER_WIDTH, RENDER_HEIGHT);
 let seconds = 0.0;
 let paused = false;
 let lastTime = performance.now();
+let lastDraw = 0;
 
 window.addEventListener("keydown", (e) => {
   if (e.code === "Space") {
@@ -27,6 +31,10 @@ window.addEventListener("keydown", (e) => {
 window.addEventListener("resize", updateDisplaySize);
 
 function frame(now) {
+  requestAnimationFrame(frame);
+  if (now - lastDraw < FRAME_INTERVAL - 1) return;
+  lastDraw = now;
+
   const dt = Math.min((now - lastTime) / 1000.0, 0.1);
   lastTime = now;
   if (!paused) seconds += dt;
@@ -34,8 +42,6 @@ function frame(now) {
   const t0 = performance.now();
   painter.draw(seconds);
   painter.scene.adapt((performance.now() - t0) / 1000.0);
-
-  requestAnimationFrame(frame);
 }
 
 requestAnimationFrame(frame);

@@ -29,10 +29,10 @@ export class Painter {
     this.width = width;
     this.height = height;
 
-    const charPx = Math.max(8, Math.round(CHAR_SIZE * this.k));
+    const charPx = Math.max(5, Math.round(CHAR_SIZE * this.k));
     this.charFont = `${BOLD ? "bold " : ""}${charPx}px ${FONT_FAMILY}`;
     this.ctx.font = this.charFont;
-    this.cellW = Math.max(4, Math.round(this.ctx.measureText("0").width));
+    this.cellW = Math.max(3, Math.round(this.ctx.measureText("0").width));
     this.cellH = Math.max(1, Math.round(charPx * LINE_HEIGHT));
 
     this.hudPx = Math.max(11, Math.round(HUD_SIZE * this.k));
@@ -72,10 +72,10 @@ export class Painter {
       cctx.fillText(chars[i], 0, this.cellH / 2);
 
       const data = cctx.getImageData(0, 0, this.cellW, this.cellH).data;
-      const gray = new Float32Array(this.cellW * this.cellH);
+      const gray = new Uint16Array(this.cellW * this.cellH);
       for (let p = 0; p < gray.length; p++) {
         const ink = data[p * 4] / 255.0;
-        gray[p] = CELL_FILL + (1.0 - CELL_FILL) * ink;
+        gray[p] = Math.round(256 * (CELL_FILL + (1.0 - CELL_FILL) * ink));
       }
       this.atlas[i] = gray;
     }
@@ -133,9 +133,12 @@ export class Painter {
           const rowGly = dy * cellW;
           for (let dx = 0; dx < xMax; dx++) {
             const gVal = glyph[rowGly + dx];
-            const pr = Math.max(bgR, Math.min(255, (cr * gVal) | 0));
-            const pg = Math.max(bgG, Math.min(255, (cg * gVal) | 0));
-            const pb = Math.max(bgB, Math.min(255, (cb * gVal) | 0));
+            let pr = (cr * gVal) >> 8;
+            let pg = (cg * gVal) >> 8;
+            let pb = (cb * gVal) >> 8;
+            if (pr < bgR) pr = bgR; else if (pr > 255) pr = 255;
+            if (pg < bgG) pg = bgG; else if (pg > 255) pg = 255;
+            if (pb < bgB) pb = bgB; else if (pb > 255) pb = 255;
             this.buf32[rowOut + dx] = (255 << 24) | (pb << 16) | (pg << 8) | pr;
           }
         }

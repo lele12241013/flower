@@ -127,7 +127,7 @@ export class Scene {
     this.cy = height / 2;
     this.focal = (width * CAMERA_DISTANCE) / VIEW_WIDTH;
     const coarse = ((0.80 * cellW) / this.focal) * CAMERA_DISTANCE;
-    const spacing = coarse / CLOSEUP_ZOOM;
+    const spacing = Math.max(0.015, coarse / CLOSEUP_ZOOM);
 
     const { lilies: lilyDirs, roses: roseDirs } = arrange();
     const rng = new RNG(SEED + 1);
@@ -145,6 +145,17 @@ export class Scene {
     const built = points.build();
     this.pos = built.pos;
     this.nrm = built.nrm;
+    // Pre-transform fixed geometry since yaw = 0.0 and tilt = CAMERA_TILT are constant
+    const tilt0 = rad(CAMERA_TILT);
+    const cx0 = Math.cos(tilt0), sx0 = Math.sin(tilt0);
+    for (let i = 0; i < this.pos.length; i += 3) {
+      const y = this.pos[i + 1], z = this.pos[i + 2];
+      this.pos[i + 1] = y * cx0 - z * sx0;
+      this.pos[i + 2] = y * sx0 + z * cx0;
+      const ny = this.nrm[i + 1], nz = this.nrm[i + 2];
+      this.nrm[i + 1] = ny * cx0 - nz * sx0;
+      this.nrm[i + 2] = ny * sx0 + nz * cx0;
+    }
     this.lilies = new Lilies(lilyDirs, spacing);
     this.butterfly = BUTTERFLY ? new Butterfly(coarse / 2.0) : null;
 
@@ -371,7 +382,7 @@ export class Scene {
       if (ax2 <= this.cHidden[ch] && !(forming && this.cPaper[ch])) continue;
 
       const grain = this.cPaper[ch] ? PAPER_GRAIN * PAPER_GRAIN : 1.0;
-      const share = Math.min(1.0, 0.85 * this.detail * grain * zoomRatio2);
+      const share = Math.min(1.0, 0.55 * this.detail * grain * zoomRatio2);
       const start = this.cStart[ch];
       const end = start + Math.ceil(this.cLen[ch] * share);
 
@@ -379,16 +390,14 @@ export class Scene {
         if (forming && t < this.intro.arrive[id]) continue;
         if (id < this.fixed) {
           const i3 = id * 3;
-          const x = this.pos[i3], y = this.pos[i3 + 1], z = this.pos[i3 + 2];
-          const nx = this.nrm[i3], ny = this.nrm[i3 + 1], nz = this.nrm[i3 + 2];
           projectAndStore(
             id,
-            x * t00 + y * t10 + z * t20,
-            x * t01 + y * t11 + z * t21,
-            x * t02 + y * t12 + z * t22,
-            nx * t00 + ny * t10 + nz * t20,
-            nx * t01 + ny * t11 + nz * t21,
-            nx * t02 + ny * t12 + nz * t22
+            this.pos[i3],
+            this.pos[i3 + 1],
+            this.pos[i3 + 2],
+            this.nrm[i3],
+            this.nrm[i3 + 1],
+            this.nrm[i3 + 2]
           );
         } else if (id < this.petalEnd) {
           const pid = id - this.fixed;
@@ -511,11 +520,16 @@ export class Scene {
 
       const key = nx * kl0 + ny * kl1 + nz * kl2;
       const diffuse = Math.max((key + 0.35) / 1.35, 0.0);
-      const rim = Math.max(nx * rl0 + ny * rl1 + nz * rl2, 0.0) * Math.pow(1.0 - facing, 2);
+      const oneMinusFacing = 1.0 - facing;
+      const rim = Math.max(nx * rl0 + ny * rl1 + nz * rl2, 0.0) * oneMinusFacing * oneMinusFacing;
 
       const hx0 = kl0 + vx, hy0 = kl1 + vy, hz0 = kl2 + vz;
       const hLen = Math.max(Math.hypot(hx0, hy0, hz0), 1e-9);
       const mirror = Math.max((nx * hx0 + ny * hy0 + nz * hz0) / hLen, 0.0);
+      const m2 = mirror * mirror;
+      const m4 = m2 * m2;
+      const m8 = m4 * m4;
+      const m24 = m8 * m8 * m8;
 
       const shine = SHINE_TABLE[mat];
       const ambient = AMBIENT_TABLE[mat];
@@ -534,7 +548,7 @@ export class Scene {
         }
       }
 
-      const spec = 255.0 * shine * Math.pow(mirror, 24);
+      const spec = 255.0 * shine * m24;
       r += spec;
       g += spec;
       b += spec;
@@ -661,10 +675,9 @@ export class Scene {
           let wx = 0, wy = 0, wz = 0;
           if (id < this.fixed) {
             const i3 = id * 3;
-            const x = this.pos[i3], y = this.pos[i3 + 1], z = this.pos[i3 + 2];
-            wx = x * t00 + y * t10 + z * t20;
-            wy = x * t01 + y * t11 + z * t21;
-            wz = x * t02 + y * t12 + z * t22;
+            wx = this.pos[i3];
+            wy = this.pos[i3 + 1];
+            wz = this.pos[i3 + 2];
           } else if (id < this.petalEnd) {
             const pid = id - this.fixed;
             const l = this.lilies.lily[pid];
